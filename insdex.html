@@ -778,3 +778,783 @@ document.body.appendChild(downloadAnchor);
 downloadAnchor.click();
 downloadAnchor.remove();
 }
+[12/30/2026 10:14 AM] Fong: // កូដសម្រាប់ទាញទិន្នន័យចេញពី Sheet
+function doGet() {
+const sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+const data = sheet.getDataRange().getValues();
+const headers = data[0];
+const rows = data.slice(1);
+
+const result = rows.map(row => {
+let obj = {};
+headers.forEach((h, i) => obj[h] = row[i]);
+return obj;
+});
+
+return ContentService.createTextOutput(JSON.stringify(result))
+.setMimeType(ContentService.MimeType.JSON);
+}
+
+// កូដសម្រាប់ទទួលទិន្នន័យថ្មីមកបញ្ចូលក្នុង Sheet (Post)
+function doPost(e) {
+const sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+try {
+const data = JSON.parse(e.postData.contents);
+// បញ្ចូលទិន្នន័យថ្មីទៅជួរខាងក្រោម
+// ត្រូវប្រាកដថាជួរឈរក្នុង Sheet ត្រូវនឹងឈ្មោះកូដខាងក្រោម (ឧទាហរណ៍៖ ឈ្មោះទំនិញ, ចំនួន)
+sheet.appendRow([
+data.itemName || "",
+data.quantity || 0,
+new Date().toLocaleString()
+]);
+
+return ContentService.createTextOutput(JSON.stringify({status: "success"}))
+  .setMimeType(ContentService.MimeType.JSON);
+} catch (error) {
+return ContentService.createTextOutput(JSON.stringify({status: "error", message: error.toString()}))
+.setMimeType(ContentService.MimeType.JSON);
+}
+}
+[12/30/2026 10:14 AM] Fong: // កូដសម្រាប់ទាញទិន្នន័យចេញពី Sheet
+function doGet() {
+const sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+const data = sheet.getDataRange().getValues();
+const headers = data[0];
+const rows = data.slice(1);
+
+const result = rows.map(row => {
+let obj = {};
+headers.forEach((h, i) => obj[h] = row[i]);
+return obj;
+});
+
+return ContentService.createTextOutput(JSON.stringify(result))
+.setMimeType(ContentService.MimeType.JSON);
+}
+
+// កូដសម្រាប់ទទួលទិន្នន័យថ្មីមកបញ្ចូលក្នុង Sheet (Post)
+function doPost(e) {
+const sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+try {
+const data = JSON.parse(e.postData.contents);
+// បញ្ចូលទិន្នន័យថ្មីទៅជួរខាងក្រោម
+// ត្រូវប្រាកដថាជួរឈរក្នុង Sheet ត្រូវនឹងឈ្មោះកូដខាងក្រោម (ឧទាហរណ៍៖ ឈ្មោះទំនិញ, ចំនួន)
+sheet.appendRow([
+data.itemName || "",
+data.quantity || 0,
+new Date().toLocaleString()
+]);
+
+return ContentService.createTextOutput(JSON.stringify({status: "success"}))
+  .setMimeType(ContentService.MimeType.JSON);
+} catch (error) {
+return ContentService.createTextOutput(JSON.stringify({status: "error", message: error.toString()}))
+.setMimeType(ContentService.MimeType.JSON);
+}
+}
+[12/30/2026 10:56 AM] Fong: // ១. ដាក់ Web App URL របស់អ្នកនៅត្រង់នេះ
+const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzrc1v9Hu5w_831q8Ly0IROfxi_Pu9u4Ou2_nglJIyXSxWmDTj_tyqB8Iy64OLvtZ-j/exec';
+
+let laptops = [];
+
+// ចាប់ផ្តើមទាញទិន្នន័យពី Google Sheet មកវិញ
+document.addEventListener('DOMContentLoaded', async () => {
+initTheme();
+updateThemeIcon();
+await fetchLaptops();
+setView('cards');
+});
+
+// មុខងារទាញទិន្នន័យ (Fetch Data)
+async function fetchLaptops() {
+try {
+const response = await fetch(WEB_APP_URL);
+const data = await response.json();
+laptops = data || [];
+} catch (error) {
+console.error('Error fetching laptops:', error);
+laptops = [];
+}
+render();
+updateStats();
+}
+
+// មុខងារកែសម្រួល ឬបន្ថែមទិន្នន័យ (Save Data)
+async function saveLaptop(event) {
+event.preventDefault();
+const idToEdit = document.getElementById('editIndex').value;
+
+const newLaptop = {
+    id: idToEdit ? Number(idToEdit) : Date.now(),
+    name: document.getElementById('modelName').value.trim(),
+    cpu: document.getElementById('cpu').value.trim(),
+    ram: document.getElementById('ram').value.trim(),
+    storage: document.getElementById('storage').value.trim(),
+    gpu: document.getElementById('gpu').value.trim(),
+    price: parseFloat(document.getElementById('price').value),
+    stock: parseInt(document.getElementById('stock').value),
+    action: idToEdit ? 'update' : 'add'
+};
+
+try {
+    const response = await fetch(WEB_APP_URL, {
+        method: 'POST',
+        body: JSON.stringify(newLaptop)
+    });
+    const result = await response.json();
+    if (result.status === 'success') {
+        await fetchLaptops(); // ទាញទិន្នន័យថ្មីមកបង្ហាញ
+        closeModal();
+    } else {
+        alert('មានបញ្ហាក្នុងការរក្សាទុកទិន្នន័យ!');
+    }
+} catch (error) {
+    console.error('Error saving laptop:', error);
+    alert('មិនអាចភ្ជាប់ទៅ Server បានទេ!');
+}
+}
+
+// មុខងារកែស្តុក (+ / -)
+async function adjustStockForId(id, delta) {
+const target = laptops.find(l => l.id === id);
+if (!target) return;
+
+const newStock = Math.max(0, target.stock + delta);
+if (newStock === target.stock) return;
+
+const updatePayload = {
+    id: target.id,
+    stock: newStock,
+    action: 'stock'
+};
+
+try {
+    const response = await fetch(WEB_APP_URL, {
+        method: 'POST',
+        body: JSON.stringify(updatePayload)
+    });
+    const result = await response.json();
+    if (result.status === 'success') {
+        await fetchLaptops();
+    }
+} catch (error) {
+    console.error('Error adjusting stock:', error);
+}
+}
+
+// មុខងារលុបទំនិញ (Delete)
+async function deleteItem(id) {
+if (confirm('តើអ្នកពិតជាចង់លុប Laptop នេះមែនទេ?')) {
+const deletePayload = {
+id: id,
+action: 'delete'
+};
+
+    try {
+        const response = await fetch(WEB_APP_URL, {
+            method: 'POST',
+            body: JSON.stringify(deletePayload)
+        });
+        const result = await response.json();
+        if (result.status === 'success') {
+            await fetchLaptops();
+        }
+    } catch (error) {
+        console.error('Error deleting laptop:', error);
+    }
+}
+}
+
+// រក្សាទុក Theme
+function initTheme() {
+if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+document.documentElement.classList.add('dark');
+} else {
+document.documentElement.classList.remove('dark');
+}
+}
+
+document.getElementById('themeToggle').addEventListener('click', () => {
+if (document.documentElement.classList.contains('dark')) {
+document.documentElement.classList.remove('dark');
+localStorage.setItem('theme', 'light');
+} else {
+document.documentElement.classList.add('dark');
+localStorage.setItem('theme', 'dark');
+}
+updateThemeIcon();
+});
+
+function updateThemeIcon() {
+const icon = document.getElementById('themeIcon');
+if (document.documentElement.classList.contains('dark')) {
+icon.className = 'fa-solid fa-sun text-amber-400';
+} else {
+icon.className = 'fa-solid fa-moon text-slate-600';
+}
+}
+
+// ប្តូរ View Mode
+function setView(mode) {
+currentView = mode;
+const cardBtn = document.getElementById('viewCardBtn');
+const tableBtn = document.getElementById('viewTableBtn');
+const cardContainer = document.getElementById('laptopListContainer');
+const tableContainer = document.
+[12/30/2026 10:56 AM] Fong: getElementById('laptopTableContainer');
+
+if (mode === 'cards') {
+    cardBtn.className = 'p-2 rounded-lg text-sm text-brand-600 bg-white dark:bg-slate-800 shadow-sm transition';
+    tableBtn.className = 'p-2 rounded-lg text-sm text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition';
+    cardContainer.classList.remove('hidden');
+    tableContainer.classList.add('hidden');
+} else {
+    tableBtn.className = 'p-2 rounded-lg text-sm text-brand-600 bg-white dark:bg-slate-800 shadow-sm transition';
+    cardBtn.className = 'p-2 rounded-lg text-sm text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition';
+    cardContainer.classList.add('hidden');
+    tableContainer.classList.remove('hidden');
+}
+}
+
+// ស្វែងរក និងបង្ហាញទិន្នន័យ
+function filterLaptops() {
+render();
+}
+
+function render() {
+const searchQuery = document.getElementById('searchInput').value.toLowerCase().trim();
+const statusFilter = document.getElementById('statusFilter').value;
+
+const filtered = laptops.filter(item => {
+    const matchesSearch = item.name.toLowerCase().includes(searchQuery) ||
+                          (item.cpu && item.cpu.toLowerCase().includes(searchQuery)) ||
+                          (item.gpu && item.gpu.toLowerCase().includes(searchQuery));
+    
+    const matchesStatus = statusFilter === 'all' ||
+                          (statusFilter === 'in_stock' && item.stock > 0) ||
+                          (statusFilter === 'sold_out' && item.stock === 0);
+
+    return matchesSearch && matchesStatus;
+});
+
+const emptyState = document.getElementById('emptyState');
+if (filtered.length === 0) {
+    emptyState.classList.remove('hidden');
+} else {
+    emptyState.classList.add('hidden');
+}
+
+renderCards(filtered);
+renderTable(filtered);
+updateStats();
+}
+
+function renderCards(list) {
+const container = document.getElementById('laptopListContainer');
+container.innerHTML = '';
+
+list.forEach((item) => {
+    const inStock = item.stock > 0;
+    const card = document.createElement('div');
+    card.className = "bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200/60 dark:border-slate-700/60 shadow-sm flex flex-col justify-between transition hover:shadow-md";
+
+    card.innerHTML = `
+        <div>
+            <div class="flex items-start justify-between gap-3 mb-3">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${inStock ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'bg-rose-500/10 text-rose-600 dark:text-rose-400'}">
+                    ${inStock ? 'មានក្នុងស្តុក (' + item.stock + ')' : 'អស់ពីស្តុក'}
+                </span>
+                <span class="font-bold text-lg text-brand-600">${Number(item.price).toFixed(2)} $</span>
+            </div>
+
+            <h3 class="font-bold text-base mb-3 leading-snug">${item.name}</h3>
+
+            <div class="grid grid-cols-2 gap-2 text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-900/50 p-3 rounded-xl mb-4">
+                <div>
+                    <span class="block text-[10px] text-slate-400">CPU</span>
+                    <span class="font-medium text-slate-700 dark:text-slate-300">${item.cpu || '-'}</span>
+                </div>
+                <div>
+                    <span class="block text-[10px] text-slate-400">RAM</span>
+                    <span class="font-medium text-slate-700 dark:text-slate-300">${item.ram || '-'}</span>
+                </div>
+                <div>
+                    <span class="block text-[10px] text-slate-400">Storage</span>
+                    <span class="font-medium text-slate-700 dark:text-slate-300">${item.storage || '-'}</span>
+                </div>
+                <div>
+                    <span class="block text-[10px] text-slate-400">VGA/GPU</span>
+                    <span class="font-medium text-slate-700 dark:text-slate-300">${item.gpu || '-'}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 dark:border-slate-700/50 flex items-center justify-between">
+[12/30/2026 10:56 AM] Fong: <div class="flex items-center space-x-1">
+                <button onclick="adjustStockForId(${item.id}, -1)" ${item.stock <= 0 ? 'disabled' : ''} class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 disabled:opacity-30 disabled:pointer-events-none flex items-center justify-center transition">
+                    <i class="fa-solid fa-minus text-xs"></i>
+                </button>
+                <span class="w-8 text-center text-xs font-bold">${item.stock}</span>
+                <button onclick="adjustStockForId(${item.id}, 1)" class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 flex items-center justify-center transition">
+                    <i class="fa-solid fa-plus text-xs"></i>
+                </button>
+            </div>
+
+            <div class="flex items-center space-x-2">
+                <button onclick="editItem(${item.id})" title="កែប្រែ" class="p-2 rounded-xl text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-500/10 transition">
+                    <i class="fa-solid fa-pen-to-square"></i>
+                </button>
+                <button onclick="deleteItem(${item.id})" title="លុប" class="p-2 rounded-xl text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-500/10 transition">
+                    <i class="fa-solid fa-trash"></i>
+                </button>
+            </div>
+        </div>
+    `;
+    container.appendChild(card);
+});
+}
+
+function renderTable(list) {
+const tbody = document.getElementById('laptopTableBody');
+tbody.innerHTML = '';
+
+list.forEach(item => {
+    const inStock = item.stock > 0;
+    const row = document.createElement('tr');
+    row.className = "hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition";
+
+    row.innerHTML = `
+        <td class="py-3.5 px-6 font-bold">${item.name}</td>
+        <td class="py-3.5 px-6 text-xs text-slate-500 dark:text-slate-400">
+            <span class="font-medium text-slate-700 dark:text-slate-300">${item.cpu || '-'}</span>
+        </td>
+        <td class="py-3.5 px-6 font-semibold text-brand-600">${Number(item.price).toFixed(2)} $</td>
+        <td class="py-3.5 px-6">
+            <div class="flex items-center space-x-2">
+                <button onclick="adjustStockForId(${item.id}, -1)" ${item.stock <= 0 ? 'disabled' : ''} class="w-6 h-6 rounded bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 disabled:opacity-30"><i class="fa-solid fa-minus text-[10px]"></i></button>
+                <span class="w-6 text-center font-bold">${item.stock}</span>
+                <button onclick="adjustStockForId(${item.id}, 1)" class="w-6 h-6 rounded bg-slate-100 dark:bg-slate-700 hover:bg-slate-200"><i class="fa-solid fa-plus text-[10px]"></i></button>
+            </div>
+        </td>
+        <td class="py-3.5 px-6">
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${inStock ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'bg-rose-500/10 text-rose-600 dark:text-rose-400'}">
+                ${inStock ? 'នៅសល់' : 'អស់ស្ដុក'}
+            </span>
+        </td>
+        <td class="py-3.5 px-6 text-right">
+            <button onclick="editItem(${item.id})" class="text-blue-500 hover:text-blue-600 mr-2 text-xs font-semibold">កែប្រែ</button>
+            <button onclick="deleteItem(${item.id})" class="text-rose-500 hover:text-rose-600 text-xs font-semibold">លុប</button>
+        </td>
+    `;
+    tbody.appendChild(row);
+});
+}
+
+// គណនាស្ថិតិ
+function updateStats() {
+const totalModels = laptops.length;
+const totalUnits = laptops.reduce((sum, item) => sum + Number(item.stock), 0);
+const inStockModels = laptops.filter(item => item.stock > 0).length;
+const soldOutModels = laptops.filter(item => item.stock === 0).length;
+
+document.getElementById('statTotalModels').textContent = totalModels;
+document.getElementById('statTotalUnits').textContent = totalUnits;
+document.getElementById('statInStock').textContent = inStockModels;
+document.getElementById('statSoldOut').textContent = soldOutModels;
+}
+[12/30/2026 10:56 AM] Fong: // បើក/បិទ Modal
+function openModal() {
+document.getElementById('modalTitle').textContent = 'បន្ថែម Laptop ថ្មី';
+document.getElementById('laptopForm').reset();
+document.getElementById('editIndex').value = '';
+document.getElementById('laptopModal').classList.remove('hidden');
+document.getElementById('laptopModal').classList.add('flex');
+}
+
+function closeModal() {
+document.getElementById('laptopModal').classList.add('hidden');
+document.getElementById('laptopModal').classList.remove('flex');
+}
+
+// បំពេញទិន្នន័យដើម្បីកែប្រែ
+function editItem(id) {
+const item = laptops.find(l => l.id === id);
+if (!item) return;
+
+document.getElementById('modalTitle').textContent = 'កែប្រែ Laptop';
+document.getElementById('editIndex').value = item.id;
+document.getElementById('modelName').value = item.name;
+document.getElementById('cpu').value = item.cpu || '';
+document.getElementById('ram').value = item.ram || '';
+document.getElementById('storage').value = item.storage || '';
+document.getElementById('gpu').value = item.gpu || '';
+document.getElementById('price').value = item.price;
+document.getElementById('stock').value = item.stock;
+
+document.getElementById('laptopModal').classList.remove('hidden');
+document.getElementById('laptopModal').classList.add('flex');
+}
+
+// នាំចេញ JSON (Backup)
+function exportData() {
+const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(laptops, null, 2));
+const downloadAnchor = document.createElement('a');
+downloadAnchor.setAttribute("href", dataStr);
+downloadAnchor.setAttribute("download", "laptop_inventory_backup.json");
+document.body.appendChild(downloadAnchor);
+downloadAnchor.click();
+downloadAnchor.remove();
+}
+[12/30/2026 10:57 AM] Fong: // ១. ដាក់ Web App URL របស់អ្នកនៅត្រង់នេះ
+const WEB_APP_URL = 'YOUR_WEB_APP_URL';
+
+let laptops = [];
+
+// ចាប់ផ្តើមទាញទិន្នន័យពី Google Sheet មកវិញ
+document.addEventListener('DOMContentLoaded', async () => {
+initTheme();
+updateThemeIcon();
+await fetchLaptops();
+setView('cards');
+});
+
+// មុខងារទាញទិន្នន័យ (Fetch Data)
+async function fetchLaptops() {
+try {
+const response = await fetch(WEB_APP_URL);
+const data = await response.json();
+laptops = data || [];
+} catch (error) {
+console.error('Error fetching laptops:', error);
+laptops = [];
+}
+render();
+updateStats();
+}
+
+// មុខងារកែសម្រួល ឬបន្ថែមទិន្នន័យ (Save Data)
+async function saveLaptop(event) {
+event.preventDefault();
+const idToEdit = document.getElementById('editIndex').value;
+
+const newLaptop = {
+    id: idToEdit ? Number(idToEdit) : Date.now(),
+    name: document.getElementById('modelName').value.trim(),
+    cpu: document.getElementById('cpu').value.trim(),
+    ram: document.getElementById('ram').value.trim(),
+    storage: document.getElementById('storage').value.trim(),
+    gpu: document.getElementById('gpu').value.trim(),
+    price: parseFloat(document.getElementById('price').value),
+    stock: parseInt(document.getElementById('stock').value),
+    action: idToEdit ? 'update' : 'add'
+};
+
+try {
+    const response = await fetch(WEB_APP_URL, {
+        method: 'POST',
+        body: JSON.stringify(newLaptop)
+    });
+    const result = await response.json();
+    if (result.status === 'success') {
+        await fetchLaptops(); // ទាញទិន្នន័យថ្មីមកបង្ហាញ
+        closeModal();
+    } else {
+        alert('មានបញ្ហាក្នុងការរក្សាទុកទិន្នន័យ!');
+    }
+} catch (error) {
+    console.error('Error saving laptop:', error);
+    alert('មិនអាចភ្ជាប់ទៅ Server បានទេ!');
+}
+}
+
+// មុខងារកែស្តុក (+ / -)
+async function adjustStockForId(id, delta) {
+const target = laptops.find(l => l.id === id);
+if (!target) return;
+
+const newStock = Math.max(0, target.stock + delta);
+if (newStock === target.stock) return;
+
+const updatePayload = {
+    id: target.id,
+    stock: newStock,
+    action: 'stock'
+};
+
+try {
+    const response = await fetch(WEB_APP_URL, {
+        method: 'POST',
+        body: JSON.stringify(updatePayload)
+    });
+    const result = await response.json();
+    if (result.status === 'success') {
+        await fetchLaptops();
+    }
+} catch (error) {
+    console.error('Error adjusting stock:', error);
+}
+}
+
+// មុខងារលុបទំនិញ (Delete)
+async function deleteItem(id) {
+if (confirm('តើអ្នកពិតជាចង់លុប Laptop នេះមែនទេ?')) {
+const deletePayload = {
+id: id,
+action: 'delete'
+};
+
+    try {
+        const response = await fetch(WEB_APP_URL, {
+            method: 'POST',
+            body: JSON.stringify(deletePayload)
+        });
+        const result = await response.json();
+        if (result.status === 'success') {
+            await fetchLaptops();
+        }
+    } catch (error) {
+        console.error('Error deleting laptop:', error);
+    }
+}
+}
+
+// រក្សាទុក Theme
+function initTheme() {
+if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+document.documentElement.classList.add('dark');
+} else {
+document.documentElement.classList.remove('dark');
+}
+}
+
+document.getElementById('themeToggle').addEventListener('click', () => {
+if (document.documentElement.classList.contains('dark')) {
+document.documentElement.classList.remove('dark');
+localStorage.setItem('theme', 'light');
+} else {
+document.documentElement.classList.add('dark');
+localStorage.setItem('theme', 'dark');
+}
+updateThemeIcon();
+});
+
+function updateThemeIcon() {
+const icon = document.getElementById('themeIcon');
+if (document.documentElement.classList.contains('dark')) {
+icon.className = 'fa-solid fa-sun text-amber-400';
+} else {
+icon.className = 'fa-solid fa-moon text-slate-600';
+}
+}
+
+// ប្តូរ View Mode
+function setView(mode) {
+currentView = mode;
+const cardBtn = document.getElementById('viewCardBtn');
+const tableBtn = document.getElementById('viewTableBtn');
+const cardContainer = document.getElementById('laptopListContainer');
+const tableContainer = document.
+[12/30/2026 10:57 AM] Fong: getElementById('laptopTableContainer');
+
+if (mode === 'cards') {
+    cardBtn.className = 'p-2 rounded-lg text-sm text-brand-600 bg-white dark:bg-slate-800 shadow-sm transition';
+    tableBtn.className = 'p-2 rounded-lg text-sm text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition';
+    cardContainer.classList.remove('hidden');
+    tableContainer.classList.add('hidden');
+} else {
+    tableBtn.className = 'p-2 rounded-lg text-sm text-brand-600 bg-white dark:bg-slate-800 shadow-sm transition';
+    cardBtn.className = 'p-2 rounded-lg text-sm text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition';
+    cardContainer.classList.add('hidden');
+    tableContainer.classList.remove('hidden');
+}
+}
+
+// ស្វែងរក និងបង្ហាញទិន្នន័យ
+function filterLaptops() {
+render();
+}
+
+function render() {
+const searchQuery = document.getElementById('searchInput').value.toLowerCase().trim();
+const statusFilter = document.getElementById('statusFilter').value;
+
+const filtered = laptops.filter(item => {
+    const matchesSearch = item.name.toLowerCase().includes(searchQuery) ||
+                          (item.cpu && item.cpu.toLowerCase().includes(searchQuery)) ||
+                          (item.gpu && item.gpu.toLowerCase().includes(searchQuery));
+    
+    const matchesStatus = statusFilter === 'all' ||
+                          (statusFilter === 'in_stock' && item.stock > 0) ||
+                          (statusFilter === 'sold_out' && item.stock === 0);
+
+    return matchesSearch && matchesStatus;
+});
+
+const emptyState = document.getElementById('emptyState');
+if (filtered.length === 0) {
+    emptyState.classList.remove('hidden');
+} else {
+    emptyState.classList.add('hidden');
+}
+
+renderCards(filtered);
+renderTable(filtered);
+updateStats();
+}
+
+function renderCards(list) {
+const container = document.getElementById('laptopListContainer');
+container.innerHTML = '';
+
+list.forEach((item) => {
+    const inStock = item.stock > 0;
+    const card = document.createElement('div');
+    card.className = "bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200/60 dark:border-slate-700/60 shadow-sm flex flex-col justify-between transition hover:shadow-md";
+
+    card.innerHTML = `
+        <div>
+            <div class="flex items-start justify-between gap-3 mb-3">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${inStock ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'bg-rose-500/10 text-rose-600 dark:text-rose-400'}">
+                    ${inStock ? 'មានក្នុងស្តុក (' + item.stock + ')' : 'អស់ពីស្តុក'}
+                </span>
+                <span class="font-bold text-lg text-brand-600">${Number(item.price).toFixed(2)} $</span>
+            </div>
+
+            <h3 class="font-bold text-base mb-3 leading-snug">${item.name}</h3>
+
+            <div class="grid grid-cols-2 gap-2 text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-900/50 p-3 rounded-xl mb-4">
+                <div>
+                    <span class="block text-[10px] text-slate-400">CPU</span>
+                    <span class="font-medium text-slate-700 dark:text-slate-300">${item.cpu || '-'}</span>
+                </div>
+                <div>
+                    <span class="block text-[10px] text-slate-400">RAM</span>
+                    <span class="font-medium text-slate-700 dark:text-slate-300">${item.ram || '-'}</span>
+                </div>
+                <div>
+                    <span class="block text-[10px] text-slate-400">Storage</span>
+                    <span class="font-medium text-slate-700 dark:text-slate-300">${item.storage || '-'}</span>
+                </div>
+                <div>
+                    <span class="block text-[10px] text-slate-400">VGA/GPU</span>
+                    <span class="font-medium text-slate-700 dark:text-slate-300">${item.gpu || '-'}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 dark:border-slate-700/50 flex items-center justify-between">
+[12/30/2026 10:57 AM] Fong: <div class="flex items-center space-x-1">
+                <button onclick="adjustStockForId(${item.id}, -1)" ${item.stock <= 0 ? 'disabled' : ''} class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 disabled:opacity-30 disabled:pointer-events-none flex items-center justify-center transition">
+                    <i class="fa-solid fa-minus text-xs"></i>
+                </button>
+                <span class="w-8 text-center text-xs font-bold">${item.stock}</span>
+                <button onclick="adjustStockForId(${item.id}, 1)" class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 flex items-center justify-center transition">
+                    <i class="fa-solid fa-plus text-xs"></i>
+                </button>
+            </div>
+
+            <div class="flex items-center space-x-2">
+                <button onclick="editItem(${item.id})" title="កែប្រែ" class="p-2 rounded-xl text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-500/10 transition">
+                    <i class="fa-solid fa-pen-to-square"></i>
+                </button>
+                <button onclick="deleteItem(${item.id})" title="លុប" class="p-2 rounded-xl text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-500/10 transition">
+                    <i class="fa-solid fa-trash"></i>
+                </button>
+            </div>
+        </div>
+    `;
+    container.appendChild(card);
+});
+}
+
+function renderTable(list) {
+const tbody = document.getElementById('laptopTableBody');
+tbody.innerHTML = '';
+
+list.forEach(item => {
+    const inStock = item.stock > 0;
+    const row = document.createElement('tr');
+    row.className = "hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition";
+
+    row.innerHTML = `
+        <td class="py-3.5 px-6 font-bold">${item.name}</td>
+        <td class="py-3.5 px-6 text-xs text-slate-500 dark:text-slate-400">
+            <span class="font-medium text-slate-700 dark:text-slate-300">${item.cpu || '-'}</span>
+        </td>
+        <td class="py-3.5 px-6 font-semibold text-brand-600">${Number(item.price).toFixed(2)} $</td>
+        <td class="py-3.5 px-6">
+            <div class="flex items-center space-x-2">
+                <button onclick="adjustStockForId(${item.id}, -1)" ${item.stock <= 0 ? 'disabled' : ''} class="w-6 h-6 rounded bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 disabled:opacity-30"><i class="fa-solid fa-minus text-[10px]"></i></button>
+                <span class="w-6 text-center font-bold">${item.stock}</span>
+                <button onclick="adjustStockForId(${item.id}, 1)" class="w-6 h-6 rounded bg-slate-100 dark:bg-slate-700 hover:bg-slate-200"><i class="fa-solid fa-plus text-[10px]"></i></button>
+            </div>
+        </td>
+        <td class="py-3.5 px-6">
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${inStock ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'bg-rose-500/10 text-rose-600 dark:text-rose-400'}">
+                ${inStock ? 'នៅសល់' : 'អស់ស្ដុក'}
+            </span>
+        </td>
+        <td class="py-3.5 px-6 text-right">
+            <button onclick="editItem(${item.id})" class="text-blue-500 hover:text-blue-600 mr-2 text-xs font-semibold">កែប្រែ</button>
+            <button onclick="deleteItem(${item.id})" class="text-rose-500 hover:text-rose-600 text-xs font-semibold">លុប</button>
+        </td>
+    `;
+    tbody.appendChild(row);
+});
+}
+
+// គណនាស្ថិតិ
+function updateStats() {
+const totalModels = laptops.length;
+const totalUnits = laptops.reduce((sum, item) => sum + Number(item.stock), 0);
+const inStockModels = laptops.filter(item => item.stock > 0).length;
+const soldOutModels = laptops.filter(item => item.stock === 0).length;
+
+document.getElementById('statTotalModels').textContent = totalModels;
+document.getElementById('statTotalUnits').textContent = totalUnits;
+document.getElementById('statInStock').textContent = inStockModels;
+document.getElementById('statSoldOut').textContent = soldOutModels;
+}
+[12/30/2026 10:57 AM] Fong: // បើក/បិទ Modal
+function openModal() {
+document.getElementById('modalTitle').textContent = 'បន្ថែម Laptop ថ្មី';
+document.getElementById('laptopForm').reset();
+document.getElementById('editIndex').value = '';
+document.getElementById('laptopModal').classList.remove('hidden');
+document.getElementById('laptopModal').classList.add('flex');
+}
+
+function closeModal() {
+document.getElementById('laptopModal').classList.add('hidden');
+document.getElementById('laptopModal').classList.remove('flex');
+}
+
+// បំពេញទិន្នន័យដើម្បីកែប្រែ
+function editItem(id) {
+const item = laptops.find(l => l.id === id);
+if (!item) return;
+
+document.getElementById('modalTitle').textContent = 'កែប្រែ Laptop';
+document.getElementById('editIndex').value = item.id;
+document.getElementById('modelName').value = item.name;
+document.getElementById('cpu').value = item.cpu || '';
+document.getElementById('ram').value = item.ram || '';
+document.getElementById('storage').value = item.storage || '';
+document.getElementById('gpu').value = item.gpu || '';
+document.getElementById('price').value = item.price;
+document.getElementById('stock').value = item.stock;
+
+document.getElementById('laptopModal').classList.remove('hidden');
+document.getElementById('laptopModal').classList.add('flex');
+}
+
+// នាំចេញ JSON (Backup)
+function exportData() {
+const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(laptops, null, 2));
+const downloadAnchor = document.createElement('a');
+downloadAnchor.setAttribute("href", dataStr);
+downloadAnchor.setAttribute("download", "laptop_inventory_backup.json");
+document.body.appendChild(downloadAnchor);
+downloadAnchor.click();
+downloadAnchor.remove();
+}
